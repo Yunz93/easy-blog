@@ -12,6 +12,7 @@ import markdown
 import yaml
 
 from .search import extract_search_paragraphs
+from .security import sanitize_html
 from .utils import parse_timestamp_value, resolve_frontmatter_value
 
 
@@ -352,7 +353,8 @@ class ContentProcessor:
         html_content = self.md.convert(body)
         toc_html = getattr(self.md, "toc", "")
         self.md.reset()
-        html_content = self.optimize_content_html(html_content)
+        html_content = sanitize_html(self.optimize_content_html(html_content))
+        toc_html = sanitize_html(toc_html)
 
         plain_text = re.sub(r"<[^>]+>", "", html_content)
         plain_text = html.unescape(plain_text)

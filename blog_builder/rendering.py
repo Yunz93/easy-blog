@@ -259,3 +259,25 @@ def generate_404(environment, dist_dir, config):
         "404.html",
     )
     print("404 页面已生成")
+
+
+def generate_playground(environment, dist_dir, config):
+    """Render the configured online project collection with the shared blog shell."""
+    playground = config.get("playground", {})
+    if not playground.get("enabled"):
+        return
+
+    render_template(
+        environment,
+        dist_dir,
+        "playground.html",
+        {
+            "config": config,
+            "playground": playground,
+            "projects": playground.get("projects", []),
+            "canonical_path": "/play/",
+            "nav_origin": config.get("url", "").rstrip("/"),
+        },
+        "play/index.html",
+    )
+    print("实验室页面已生成")

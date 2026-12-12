@@ -8,7 +8,7 @@ import unittest
 from importlib.util import find_spec
 from pathlib import Path
 
-if all(find_spec(module) is not None for module in ("markdown", "yaml", "jinja2")):
+if all(find_spec(module) is not None for module in ("markdown", "yaml", "jinja2", "nh3")):
     from blog_builder.builder import BlogBuilder
 else:
     BlogBuilder = None
@@ -108,8 +108,9 @@ class RenderingSafetyTests(unittest.TestCase):
         post_html = (temp_root / "dist" / "posts" / "duplicate-title" / "index.html").read_text(encoding="utf-8")
         heading_matches = re.findall(r"<h1[^>]*>Duplicate Title</h1>", post_html)
 
-        self.assertEqual(heading_matches, ['<h1 class="post-title">Duplicate Title</h1>'])
-        self.assertIn('<h1 class="post-title">Duplicate Title</h1>', post_html)
+        self.assertEqual(len(heading_matches), 1)
+        self.assertIn('class="post-title"', heading_matches[0])
+        self.assertIn('translate="no"', heading_matches[0])
         self.assertIn("Body copy.", post_html)
 
     def test_search_payload_uses_compact_entries_only(self):
@@ -154,17 +155,17 @@ class DeploymentConfigTests(unittest.TestCase):
     def test_vercel_json_sets_cache_headers_for_generated_feeds_and_search(self):
         repo_root = Path(__file__).resolve().parents[1]
         vercel_config = json.loads((repo_root / "vercel.json").read_text(encoding="utf-8"))
-        headers_by_source = {entry["source"]: entry["headers"] for entry in vercel_config["headers"]}
+        headers_by_source = {entry["src"]: entry["headers"] for entry in vercel_config["routes"] if "headers" in entry}
 
         self.assertEqual(
-            headers_by_source["/search.json"][0]["value"],
+            headers_by_source[r"^/search\.json$"]["Cache-Control"],
             "public, max-age=3600, stale-while-revalidate=86400",
         )
         self.assertEqual(
-            headers_by_source["/feed.xml"][0]["value"],
+            headers_by_source[r"^/feed\.xml$"]["Cache-Control"],
             "public, max-age=3600, stale-while-revalidate=86400",
         )
         self.assertEqual(
-            headers_by_source["/sitemap.xml"][0]["value"],
+            headers_by_source[r"^/sitemap\.xml$"]["Cache-Control"],
             "public, max-age=3600, stale-while-revalidate=86400",
         )

@@ -7,7 +7,7 @@
 **风险**：GitHub Actions 日志可能泄露 Vercel Token 或 GitHub PAT
 
 **修复**：
-- ✅ 已在 workflow 中使用 `${{ secrets.XXX }}`，GitHub 会自动打码
+- 如果配置 GitHub Actions，使用 `${{ secrets.XXX }}`，不要将凭据写入仓库
 - ⚠️ 不要在代码中硬编码任何 Token
 - ⚠️ 定期检查 GitHub Actions 日志确认无泄露
 
@@ -15,39 +15,41 @@
 
 **风险**：pip 依赖可能被篡改，植入恶意代码
 
-**修复**：固定依赖版本并校验哈希
+**已实施**：`build-requirements.txt` 固定直接与传递依赖版本，
+`build-requirements.lock.txt` 保存发布包 SHA256 哈希。
+`build.sh` 使用 `pip install --require-hashes` 安装锁文件，禁止未锁定或哈希不匹配的依赖。
 
 ```bash
-# 生成锁定文件
-pip freeze > requirements-lock.txt
-
-# 或使用 pip-tools
-pip install pip-tools
-pip-compile requirements.in
-pip-sync
+# 在维护环境中更新 build-requirements.txt 的精确版本并核查漏洞后，重新生成锁文件
+pip-compile --generate-hashes --output-file build-requirements.lock.txt build-requirements.txt
+# 验证部署安装路径
+bash build.sh
 ```
 
 ### 3. Markdown 文件代码注入
 
-**风险**：恶意 Markdown 文件可能通过 YAML frontmatter 或内容执行代码
+**风险**：外部 Markdown 或原始 HTML 可能含脚本、事件处理器、危险 URL 或恶意 iframe。
 
-**修复**：已添加以下防护措施
+**已实施**：
+- YAML 使用 `safe_load`，模板元数据保持 Jinja 自动转义。
+- 正文、目录和 `about.md` 渲染后统一经过 `blog_builder/security.py` 的 nh3 白名单清洗。
+- 移除脚本、内联事件、危险 URL、表单及不受支持的可执行嵌入。
+- 保留 Markdown 排版、表格、代码示例、图片尺寸、视频和折叠内容。
+- iframe 仅允许 HTTPS 的 YouTube / YouTube NoCookie 嵌入路径和哔哩哔哩播放器；移除 `srcdoc`。
+- 正文内的样式只保留尺寸和文本对齐属性，不能覆盖页面定位。
 
-```python
-# build.py 中的安全验证
-def validate_post(self, post):
-    # 限制标题长度
-    if len(post['title']) > 200:
-        raise ValueError(f"标题过长: {post['filepath']}")
-    
-    # 验证日期格式
-    if post['date'] and not isinstance(post['date'], (str, datetime)):
-        raise ValueError(f"日期格式错误: {post['filepath']}")
-    
-    # 限制标签数量
-    if len(post['tags']) > 20:
-        raise ValueError(f"标签过多: {post['filepath']}")
-```
+`validate_post` 的长度、大小等校验不代替 HTML 清洗。
+清洗发生在写出页面和搜索索引之前；不要为单篇文章绕过这条边界。
+
+### 3.1 浏览器侧防护
+
+- CSP 的 `script-src` 不允许 `unsafe-inline` / `unsafe-eval`，并以 `script-src-attr 'none'` 禁止内联事件。
+- 主题初始化使用站内外置脚本；构建版本通过 `data-build-version` 传递，搜索结果中的日期也进行转义。
+- 限制 `base-uri`、`object-src`、`frame-ancestors` 和 `form-action`。
+- Giscus 使用独立的可信外部脚本和 iframe，不经过文章 HTML 清洗。
+- `style-src` 保留外观所需的内联样式许可，这不允许内联 JavaScript。
+
+这些措施不能替代仓库权限管理、发布审核或凭据保管，也不表示已完成云端账号和历史提交审计。
 
 ### 4. 文件系统安全
 

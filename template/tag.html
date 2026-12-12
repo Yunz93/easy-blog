@@ -16,14 +16,14 @@
                     <time class="post-date">{{ post.date_display }}</time>
                     {% endif %}
                     {% if post.category %}
-                    <a href="/category/{{ post.category | slugify }}/" class="post-category">{{ post.category }}</a>
+                    <a href="/category/{{ post.category | slugify }}/" translate="no" class="post-category">{{ post.category }}</a>
                     {% endif %}
                 </div>
-                <h2 class="post-title">
+                <h2 translate="no" class="post-title">
                     <a href="/posts/{{ post.slug }}/">{{ post.title }}</a>
                 </h2>
                 {% if post.description %}
-                <p class="post-excerpt">{{ post.description }}</p>
+                <p translate="no" class="post-excerpt">{{ post.description }}</p>
                 {% endif %}
             </article>
             {% endfor %}

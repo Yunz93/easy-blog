@@ -1,0 +1,103 @@
+/* Project collection: editorial layout using the shared blog colors and fonts. */
+.playground-layout,
+.playground-page .site-footer .container { max-width: 1368px; }
+.playground-page .site-main { padding: 48px 0; }
+.playground-layout {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 72px;
+    min-height: calc(100vh - 248px);
+}
+.playground-intro {
+    padding: 28px 36px 0 0;
+    border-right: 1px solid var(--border);
+}
+.playground-eyebrow {
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.9;
+    letter-spacing: .15em;
+    margin-bottom: 42px;
+    width: fit-content;
+}
+.playground-eyebrow::after { content: ""; display: block; width: 40px; border-bottom: 2px solid var(--primary); margin-top: 34px; }
+.playground-intro h1 {
+    font-size: 42px;
+    line-height: 1.85;
+    letter-spacing: -.04em;
+    margin-bottom: 36px;
+}
+.playground-summary { color: var(--text-secondary); font-size: 20px; line-height: 1.85; }
+.playground-projects { min-width: 0; }
+.playground-project {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: 28px;
+    padding: 40px 0 52px;
+}
+.playground-project + .playground-project { border-top: 1px solid var(--border); padding-top: 48px; }
+.project-copy { min-width: 0; }
+.project-copy h2 {
+    font-family: Georgia, 'Times New Roman', var(--font-sans);
+    color: var(--text-primary);
+    font-size: clamp(30px, 3vw, 44px);
+    line-height: 1.2;
+    font-weight: 600;
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
+}
+.project-subtitle { font-size: 24px; color: var(--text-secondary); line-height: 1.5; }
+.project-description { color: var(--text-secondary); font-size: 18px; line-height: 1.9; margin-top: 24px; }
+.project-access { display: flex; align-items: center; gap: 8px; margin-top: 22px; color: var(--text-secondary); font-size: 14px; }
+.project-actions { margin-top: 40px; display: flex; flex-direction: column; align-items: flex-start; }
+.project-visit { display: inline-flex; gap: 10px; align-items: center; font-size: 23px; line-height: 1.6; }
+.project-domain { color: var(--text-secondary); font-size: 14px; overflow-wrap: anywhere; margin-top: 3px; }
+.project-source { display: inline-flex; align-items: center; gap: 10px; color: var(--text-primary); font-family: Georgia, 'Times New Roman', serif; font-size: 18px; margin-top: 18px; }
+.project-source .icon-github { width: 22px; height: 22px; }
+.project-source .icon-external { width: 14px; height: 14px; color: var(--text-secondary); }
+.project-icon { display: inline-block; width: 17px; height: 17px; flex-shrink: 0; background: currentColor; mask: var(--project-icon) center / contain no-repeat; -webkit-mask: var(--project-icon) center / contain no-repeat; }
+.icon-github { --project-icon: url('../icons/mark-github-16.svg'); }
+.icon-external { --project-icon: url('../icons/link-external-16.svg'); }
+.icon-lock { --project-icon: url('../icons/lock-16.svg'); }
+.project-art { display: block; overflow: hidden; }
+.project-art img { display: block; width: 100%; height: auto; aspect-ratio: 524 / 341; object-fit: cover; transition: transform .25s ease; }
+.project-art--contain img { object-fit: contain; }
+.project-art:not(.project-art--contain):hover img { transform: scale(1.025); }
+.playground-page .site-main a:focus-visible,
+.playground-back:focus-visible { outline: 2px solid var(--primary); outline-offset: 6px; border-radius: 2px; }
+.playground-page .site-footer { padding: 24px 0; }
+.playground-page .site-footer .container { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+.playground-back { display: inline-flex; align-items: center; gap: 8px; }
+.playground-empty { padding: 48px 0; color: var(--text-secondary); }
+@media (min-width: 769px) and (max-width: 1100px) {
+    .playground-layout { grid-template-columns: 240px minmax(0, 1fr); gap: 40px; }
+    .playground-intro h1 { font-size: 34px; }
+    .playground-project { gap: 20px; }
+    .project-description { font-size: 16px; }
+    .project-subtitle { font-size: 20px; }
+}
+@media (max-width: 900px) {
+    .playground-layout { grid-template-columns: 1fr; gap: 8px; min-height: auto; }
+    .playground-intro { border-right: 0; border-bottom: 1px solid var(--border); padding: 0 0 32px; }
+    .playground-eyebrow { margin-bottom: 22px; }
+    .playground-eyebrow::after { margin-top: 18px; }
+    .playground-intro h1 { margin-bottom: 14px; font-size: 36px; line-height: 1.5; }
+    .playground-summary { font-size: 18px; }
+}
+@media (max-width: 768px) {
+    .playground-page .site-main { padding: 28px 0; }
+}
+@media (max-width: 560px) {
+    .playground-project { grid-template-columns: 1fr; gap: 24px; padding: 28px 0 36px; }
+    .playground-project + .playground-project { padding-top: 36px; }
+    .project-art { grid-row: 1; }
+    .project-copy h2 { font-size: 32px; }
+    .project-description { font-size: 17px; margin-top: 14px; }
+    .project-access { margin-top: 14px; }
+    .project-actions { margin-top: 22px; }
+    .project-visit { font-size: 21px; }
+    .playground-page .site-footer .container { font-size: 14px; gap: 12px; flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { .project-art img { transition: none; } }

@@ -1,21 +1,18 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}{{ config.title }}{% endblock %}</title>
-    <meta name="description" content="{% block description %}{{ config.description }}{% endblock %}">
+{% extends "site.html" %}
+{% block site_head %}
+    <title{% if post is defined %} translate="no"{% endif %}>{% block title %}{{ config.title }}{% endblock %}</title>
+    <meta{% if post is defined %} translate="no"{% endif %} name="description" content="{% block description %}{{ config.description }}{% endblock %}">
     
     <!-- Open Graph -->
-    <meta property="og:title" content="{% block og_title %}{{ config.title }}{% endblock %}">
-    <meta property="og:description" content="{% block og_description %}{{ config.description }}{% endblock %}">
+    <meta{% if post is defined %} translate="no"{% endif %} property="og:title" content="{% block og_title %}{{ config.title }}{% endblock %}">
+    <meta{% if post is defined %} translate="no"{% endif %} property="og:description" content="{% block og_description %}{{ config.description }}{% endblock %}">
     <meta property="og:type" content="{% block og_type %}website{% endblock %}">
     <meta property="og:url" content="{{ config.url }}{% block og_path %}/{% endblock %}">
     <meta property="og:site_name" content="{{ config.title }}">
     <meta property="og:locale" content="zh_CN">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="{% block twitter_title %}{{ config.title }}{% endblock %}">
-    <meta name="twitter:description" content="{% block twitter_description %}{{ config.description }}{% endblock %}">
+    <meta{% if post is defined %} translate="no"{% endif %} name="twitter:title" content="{% block twitter_title %}{{ config.title }}{% endblock %}">
+    <meta{% if post is defined %} translate="no"{% endif %} name="twitter:description" content="{% block twitter_description %}{{ config.description }}{% endblock %}">
     <link rel="canonical" href="{{ config.url }}{{ canonical_path | default('/') }}">
 
     <!-- 安全相关 Meta 标签 (其他安全头由服务器通过 HTTP Header 设置) -->
@@ -32,9 +29,8 @@
     <link rel="preconnect" href="https://giscus.app" crossorigin>
     {% endif %}
     <link rel="alternate" type="application/atom+xml" title="{{ config.title }} Feed" href="/feed.xml">
-    <link rel="icon" href="/static/favicon.svg?v={{ build_version }}" type="image/svg+xml">
-    <link rel="shortcut icon" href="/static/favicon.svg?v={{ build_version }}">
-    <meta name="theme-color" content="#2563eb">
+    <link rel="icon" href="/static/favicon.svg?v={{ build_version }}" type="image/svg+xml" sizes="any">
+    <meta name="theme-color" content="#faf8f3">
     <!-- 主样式表 -->
     <link rel="stylesheet" href="/static/css/style.css?v={{ build_version }}">
     
@@ -42,26 +38,30 @@
     <link rel="preload" href="/static/css/style.css?v={{ build_version }}" as="style">
 
     {% block extra_css %}{% endblock %}
-    <script>
-    (function(){
-        var t = localStorage.getItem('theme');
-        if (t === 'dark' || t === 'light') {
-            document.documentElement.setAttribute('data-theme', t);
-        }
-    })();
-    </script>
-</head>
-<body>
+{% endblock %}
+{% block site_body %}
     <header class="site-header">
         <div class="container">
-            <nav class="main-nav">
-                <a href="/" class="logo">{{ config.title }}</a>
-                <ul class="nav-links">
-                    <li><a href="/">首页</a></li>
-                    <li><a href="/archives/">归档</a></li>
-                    <li><a href="/categories/">分类</a></li>
-                    <li><a href="/tags/">标签</a></li>
-                    <li><a href="/about/">关于</a></li>
+            <nav class="main-nav" aria-label="主导航">
+                <button class="menu-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mainNavLinks">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+                <a href="{{ nav_origin | default('') }}/" class="logo">
+                    <img class="logo-mark" src="/static/favicon.svg?v={{ build_version }}" width="64" height="64" alt="">
+                    <span class="logo-title">{{ config.title }}</span>
+                </a>
+                <ul class="nav-links" id="mainNavLinks">
+                    <li class="mobile-nav-heading"><span>导航</span><button class="menu-close" type="button" aria-label="关闭导航菜单">关闭</button></li>
+                    <li><a href="{{ nav_origin | default('') }}/"{% if canonical_path == '/' %} aria-current="page"{% endif %}>首页</a></li>
+                    <li><a href="{{ nav_origin | default('') }}/archives/"{% if canonical_path == '/archives/' %} aria-current="page"{% endif %}>归档</a></li>
+                    <li><a href="{{ nav_origin | default('') }}/categories/"{% if canonical_path == '/categories/' %} aria-current="page"{% endif %}>分类</a></li>
+                    <li><a href="{{ nav_origin | default('') }}/tags/"{% if canonical_path == '/tags/' %} aria-current="page"{% endif %}>标签</a></li>
+                    {% if config.get('playground', {}).get('enabled') %}
+                    <li><a href="/play/"{% if canonical_path == '/play/' %} aria-current="page"{% endif %}>实验室</a></li>
+                    {% endif %}
+                    <li><a href="{{ nav_origin | default('') }}/about/"{% if canonical_path == '/about/' %} aria-current="page"{% endif %}>关于</a></li>
                     <li><a href="#" class="search-trigger">搜索</a></li>
                 </ul>
                 <div class="nav-actions">
@@ -69,19 +69,12 @@
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.503 20.752c0 1.794-1.456 3.25-3.25 3.25-1.794 0-3.25-1.456-3.25-3.25 0-1.794 1.456-3.25 3.25-3.25 1.794 0 3.25 1.456 3.25 3.25zM6.503 12.035v3.128c2.94-.006 5.322 2.382 5.328 5.328h3.128c0-4.668-3.788-8.456-8.456-8.456zm0-8.456v3.128c7.3.01 13.218 5.928 13.228 13.228h3.128C22.85 11.838 15.162 3.58 6.503 3.58z"/></svg>
                         <span class="rss-feed-text">订阅</span>
                     </a>
-                    <button class="menu-toggle" type="button" aria-label="菜单">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                    </button>
-                    <button class="theme-toggle" type="button" id="themeToggle" aria-label="切换主题">
-                        <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-                        <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-                    </button>
+                    {% include "components/site-controls.html" %}
                 </div>
             </nav>
         </div>
     </header>
+    <div class="menu-backdrop" hidden aria-hidden="true"></div>
 
     <main class="site-main">
         {% block content %}{% endblock %}
@@ -89,7 +82,9 @@
 
     <footer class="site-footer">
         <div class="container">
+            {% block footer_content %}
             <p>{{ config.footer }}</p>
+            {% endblock %}
         </div>
     </footer>
 
@@ -97,13 +92,11 @@
     <div class="search-modal" id="searchModal">
         <div class="search-container">
             <input type="text" class="search-input" placeholder="搜索文章..." id="searchInput" aria-label="搜索文章">
-            <button class="search-close" id="searchClose">&times;</button>
+            <button class="search-close" id="searchClose" aria-label="关闭">&times;</button>
             <div class="search-results" id="searchResults"></div>
         </div>
     </div>
 
-    <script>window.__BUILD_VERSION__ = "{{ build_version }}";</script>
     <script src="/static/js/app.js?v={{ build_version }}"></script>
     {% block extra_js %}{% endblock %}
-</body>
-</html>
+{% endblock %}

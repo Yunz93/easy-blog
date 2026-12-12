@@ -4,7 +4,7 @@ import unittest
 from importlib.util import find_spec
 from pathlib import Path
 
-if find_spec("markdown") is not None and find_spec("yaml") is not None:
+if all(find_spec(module) is not None for module in ("markdown", "yaml", "nh3")):
     from blog_builder.content import ContentProcessor
 else:
     ContentProcessor = None

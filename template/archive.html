@@ -16,7 +16,7 @@
                     {% for post in posts %}
                     <li class="archive-post">
                         <time class="archive-post-date">{{ post.date_display or '' }}</time>
-                        <a href="/posts/{{ post.slug }}/" class="archive-post-title">{{ post.title }}</a>
+                        <a href="/posts/{{ post.slug }}/" translate="no" class="archive-post-title">{{ post.title }}</a>
                     </li>
                     {% endfor %}
                 </ul>
