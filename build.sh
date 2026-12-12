@@ -27,7 +27,7 @@ if [ ! -x "$VENV_PYTHON" ]; then
 fi
 
 echo "Installing Python dependencies..."
-"$VENV_PYTHON" -m pip install --disable-pip-version-check -r build-requirements.txt
+"$VENV_PYTHON" -m pip install --disable-pip-version-check --require-hashes -r build-requirements.lock.txt
 
 echo "Building blog..."
 "$VENV_PYTHON" build.py

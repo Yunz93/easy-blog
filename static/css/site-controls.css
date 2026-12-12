@@ -1,0 +1,16 @@
+.site-controls { display: inline-flex; align-items: center; gap: 2px; }
+.site-controls[hidden] { display: none; }
+.site-controls button { display: inline-grid; place-items: center; min-width: 40px; min-height: 44px; padding: 3px; border: 0; border-radius: 5px; color: inherit; background: transparent; font: 600 13px/1 system-ui, sans-serif; cursor: pointer; }
+.site-controls button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.site-controls .icon-sun,
+[data-theme="dark"] .site-controls .icon-moon { display: none; }
+[data-theme="dark"] .site-controls .icon-sun { display: block; }
+@media (hover: hover) { .site-controls button:hover { background: color-mix(in srgb, currentColor 8%, transparent); } }
+
+@media (max-width: 410px) {
+    .main-nav .logo { gap: 3px; }
+    .main-nav .logo-title { font: 600 16px/1.1 Georgia, serif; }
+    .main-nav .logo-mark { width: 24px; height: 24px; }
+    .main-nav .site-controls button { min-width: 36px; }
+    .main-nav .nav-actions { gap: 0; }
+}

@@ -22,10 +22,12 @@ from .rendering import (
     generate_categories,
     generate_index,
     generate_posts,
+    generate_playground,
     generate_search_data,
     generate_tags,
 )
 from .utils import slugify
+from .security import sanitize_html
 
 
 class BlogBuilder:
@@ -194,7 +196,7 @@ class BlogBuilder:
         if about_md.exists():
             about_content = self.about_md.convert(about_md.read_text(encoding="utf-8"))
             self.about_md.reset()
-        return about_content
+        return sanitize_html(about_content)
 
     def build(self):
         print("=" * 50)
@@ -214,6 +216,7 @@ class BlogBuilder:
         generate_rss_feed(DIST_DIR, self.config, self.posts)
         generate_archive(self.env, DIST_DIR, self.config, self.posts)
         generate_about(self.env, DIST_DIR, self.config, self.render_about_content())
+        generate_playground(self.env, DIST_DIR, self.config)
         generate_404(self.env, DIST_DIR, self.config)
 
         print("=" * 50)

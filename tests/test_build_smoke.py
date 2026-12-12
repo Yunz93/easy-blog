@@ -7,7 +7,7 @@ import unittest
 from importlib.util import find_spec
 from pathlib import Path
 
-if all(find_spec(module) is not None for module in ("markdown", "yaml", "jinja2")):
+if all(find_spec(module) is not None for module in ("markdown", "yaml", "jinja2", "nh3")):
     from blog_builder.builder import BlogBuilder
     from blog_builder.rendering import generate_categories
     from blog_builder.utils import slugify
@@ -83,6 +83,56 @@ class BuildSmokeTests(unittest.TestCase):
 
         search_payload = json.loads((dist_dir / "search.json").read_text(encoding="utf-8"))
         self.assertEqual(search_payload[0]["slug"], "smoke-title")
+        self.assertFalse((dist_dir / "play" / "index.html").exists())
+        self.assertNotIn('>墨知</a>', (dist_dir / "index.html").read_text())
+
+    def test_builder_publishes_configured_playground_and_navigation(self):
+        temp_dir, temp_root = self.create_temp_blog_root()
+        self.addCleanup(temp_dir.cleanup)
+        with (temp_root / "config.yaml").open("a", encoding="utf-8") as config_file:
+            config_file.write(textwrap.dedent("""\
+                playground:
+                  enabled: true
+                  domain: play.example.com
+                  projects:
+                    - name: Example Project
+                      description: A live project
+                      url: https://example.vercel.app
+                      repository: https://github.com/example/project
+                      image: /static/favicon.svg
+                      requires_login: true
+                    - name: Desktop Project
+                      description: A desktop application without a website
+                      repository: https://github.com/example/desktop
+                """))
+
+        cwd = os.getcwd()
+        try:
+            os.chdir(temp_root)
+            BlogBuilder().build()
+        finally:
+            os.chdir(cwd)
+
+        dist_dir = temp_root / "dist"
+        playground = (dist_dir / "play" / "index.html").read_text(encoding="utf-8")
+        homepage = (dist_dir / "index.html").read_text(encoding="utf-8")
+        sitemap = (dist_dir / "sitemap.xml").read_text(encoding="utf-8")
+        self.assertIn('href="/play/"', homepage)
+        self.assertIn('aria-current="page"', playground)
+        self.assertIn('href="https://example.vercel.app"', playground)
+        self.assertIn('href="https://github.com/example/project"', playground)
+        self.assertIn('href="https://example.com/archives/"', playground)
+        self.assertIn('href="https://example.com/play/"', playground)
+        self.assertIn('需要登录', playground)
+        self.assertIn('Desktop Project', playground)
+        self.assertIn('href="https://github.com/example/desktop"', playground)
+        self.assertNotIn('href=""', playground)
+        self.assertEqual(playground.count('class="project-visit"'), 1)
+        self.assertIn('https://example.com/play/', sitemap)
+        self.assertTrue((dist_dir / "static/favicon.svg").is_file())
+        self.assertTrue((dist_dir / "static/css/playground.css").is_file())
+        for icon in ("link-external-16.svg", "lock-16.svg", "mark-github-16.svg"):
+            self.assertTrue((dist_dir / "static/icons" / icon).is_file())
 
     def test_builder_merges_categories_with_same_slug(self):
         repo_root = Path(__file__).resolve().parents[1]

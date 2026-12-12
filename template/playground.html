@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}实验室 · {{ config.title }}{% endblock %}
+{% block description %}这里收录我的在线实验。挑一个，打开看看。{% endblock %}
+{% block og_title %}实验室 · {{ config.title }}{% endblock %}
+{% block og_description %}这里收录我的在线实验。挑一个，打开看看。{% endblock %}
+{% block og_path %}/play/{% endblock %}
+{% block twitter_title %}实验室 · {{ config.title }}{% endblock %}
+{% block twitter_description %}这里收录我的在线实验。挑一个，打开看看。{% endblock %}
+{% block body_class %}playground-page{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/playground.css?v={{ build_version }}">
+{% endblock %}
+{% block content %}
+<div class="container playground-layout">
+    <aside class="playground-intro" aria-labelledby="playground-title">
+        <p class="playground-eyebrow">PLAYGROUND<br>{{ playground.get('domain', '') }}</p>
+        <h1 id="playground-title">一些想法，<br>一些作品。</h1>
+        <p class="playground-summary">这里收录我的在线实验。<br>挑一个，打开看看。</p>
+    </aside>
+    <section class="playground-projects" aria-label="在线项目">
+        {% for project in projects %}
+        <article class="playground-project" aria-labelledby="project-{{ loop.index }}">
+            <div class="project-copy">
+                <h2 id="project-{{ loop.index }}">{{ project.name }}</h2>
+                {% if project.subtitle %}<p class="project-subtitle">{{ project.subtitle }}</p>{% endif %}
+                <p class="project-description">{{ project.description }}</p>
+                {% if project.get('requires_login') %}
+                <p class="project-access"><span class="project-icon icon-lock" aria-hidden="true"></span>需要登录</p>
+                {% endif %}
+                <div class="project-actions">
+                    {% if project.get('url') %}
+                    <a class="project-visit" href="{{ project.url }}" target="_blank" rel="noopener noreferrer" aria-label="打开 {{ project.name }} 站点（新窗口）">打开站点<span class="project-icon icon-external" aria-hidden="true"></span></a>
+                    {% if not project.url.startswith('/') %}<span class="project-domain">{{ project.url | replace('https://', '') | trim('/') }}</span>{% endif %}
+                    {% endif %}
+                    {% if project.get('repository') %}
+                    <a class="project-source" href="{{ project.repository }}" target="_blank" rel="noopener noreferrer" aria-label="查看 {{ project.name }} 的 GitHub 源码（新窗口）"><span class="project-icon icon-github" aria-hidden="true"></span>GitHub<span class="project-icon icon-external" aria-hidden="true"></span></a>
+                    {% endif %}
+                </div>
+            </div>
+            {% if project.get('image') %}
+            {% set art_class = 'project-art project-art--contain' if project.get('image_fit') == 'contain' else 'project-art' %}
+            {% if project.get('url') %}
+            <a class="{{ art_class }}" href="{{ project.url }}" target="_blank" rel="noopener noreferrer" aria-label="打开 {{ project.name }} 站点（新窗口）" tabindex="-1" aria-hidden="true">
+                <img src="{{ project.image }}?v={{ build_version }}" alt="" width="1048" height="682"{% if not loop.first %} loading="lazy"{% endif %} decoding="async">
+            </a>
+            {% else %}
+            <div class="{{ art_class }}">
+                <img src="{{ project.image }}?v={{ build_version }}" alt="{{ project.name }} 项目界面" width="1048" height="682"{% if not loop.first %} loading="lazy"{% endif %} decoding="async">
+            </div>
+            {% endif %}
+            {% endif %}
+        </article>
+        {% else %}
+        <p class="playground-empty">新的作品正在路上。</p>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}
+{% block footer_content %}
+<p>© 2026 {{ config.title }}</p>
+<a class="playground-back" href="{{ config.url }}/">返回博客<span class="project-icon icon-external" aria-hidden="true"></span></a>
+{% endblock %}

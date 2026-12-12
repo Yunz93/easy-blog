@@ -34,6 +34,8 @@ def generate_sitemap(dist_dir, config, posts, categories, tags, slugify):
     urls.append({"loc": f"{base_url}/tags/", "lastmod": now, "priority": "0.4"})
     urls.append({"loc": f"{base_url}/archives/", "lastmod": now, "priority": "0.5"})
     urls.append({"loc": f"{base_url}/about/", "lastmod": now, "priority": "0.3"})
+    if config.get("playground", {}).get("enabled"):
+        urls.append({"loc": f"{base_url}/play/", "lastmod": now, "priority": "0.6"})
 
     lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for url in urls:

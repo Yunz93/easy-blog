@@ -105,8 +105,8 @@ class Search {
 
     getSearchDataUrl() {
         const url = new URL('/search.json', window.location.origin);
-        if (window.__BUILD_VERSION__) {
-            url.searchParams.set('v', window.__BUILD_VERSION__);
+        if (document.body.dataset.buildVersion) {
+            url.searchParams.set('v', document.body.dataset.buildVersion);
         }
         return url.toString();
     }
@@ -148,7 +148,7 @@ class Search {
         }
 
         if (!this.isSearchDataLoaded && !this.loadError) {
-            this.results.innerHTML = '<div class="search-result-item"><div class="search-result-meta">搜索索引加载中...</div></div>';
+            this.results.innerHTML = `<div class="search-result-item"><div class="search-result-meta">${window.sitePreferences.text('搜索索引加载中...', 'Loading the search index…')}</div></div>`;
             this.loadSearchData();
         } else if (this.input.value.trim()) {
             this.search(this.input.value);
@@ -166,12 +166,12 @@ class Search {
         }
 
         if (this.loadError) {
-            this.results.innerHTML = '<div class="search-result-item"><div class="search-result-meta">搜索索引加载失败，请刷新页面后重试</div></div>';
+            this.results.innerHTML = `<div class="search-result-item"><div class="search-result-meta">${window.sitePreferences.text('搜索索引加载失败，请刷新页面后重试', 'Could not load the search index. Refresh the page to try again.')}</div></div>`;
             return;
         }
 
         if (!this.isSearchDataLoaded) {
-            this.results.innerHTML = '<div class="search-result-item"><div class="search-result-meta">搜索索引加载中...</div></div>';
+            this.results.innerHTML = `<div class="search-result-item"><div class="search-result-meta">${window.sitePreferences.text('搜索索引加载中...', 'Loading the search index…')}</div></div>`;
             return;
         }
 
@@ -187,7 +187,7 @@ class Search {
 
     renderResults(matches, keywords) {
         if (matches.length === 0) {
-            this.results.innerHTML = '<div class="search-result-item"><div class="search-result-meta">未找到相关文章</div></div>';
+            this.results.innerHTML = `<div class="search-result-item"><div class="search-result-meta">${window.sitePreferences.text('未找到相关文章', 'No matching posts.')}</div></div>`;
             return;
         }
 
@@ -195,9 +195,9 @@ class Search {
             <a class="search-result-item" href="${this.escapeHtml(targetPath)}">
                 <div class="search-result-title">${this.highlightText(item.title, keywords)}</div>
                 <div class="search-result-meta">
-                    ${item.date || ''} ${item.category ? `· ${this.escapeHtml(item.category)}` : ''}
+                    ${this.escapeHtml(item.date || '')} ${item.category ? `· ${this.escapeHtml(item.category)}` : ''}
                 </div>
-                ${sectionTitle ? `<div class="search-result-section">章节 · ${this.highlightText(sectionTitle, keywords)}</div>` : ''}
+                ${sectionTitle ? `<div class="search-result-section">${window.sitePreferences.text('章节', 'Section')} · ${this.highlightText(sectionTitle, keywords)}</div>` : ''}
                 ${excerpt ? `<div class="search-result-excerpt">${this.highlightText(excerpt, keywords)}</div>` : ''}
                 ${item.tags?.length ? `
                     <div class="search-result-tags">
@@ -363,25 +363,107 @@ class Search {
     }
 }
 
-// 移动端菜单
+// 移动端左侧导航；顶栏的 RSS 和主题按钮始终可操作。
 class MobileMenu {
     constructor() {
         this.toggle = document.querySelector('.menu-toggle');
         this.nav = document.querySelector('.nav-links');
+        this.backdrop = document.querySelector('.menu-backdrop');
+        this.header = document.querySelector('.site-header');
+        this.mobile = window.matchMedia('(max-width: 768px)');
+        this.isOpen = false;
+        this.scrollY = 0;
+        this.inertElements = [];
         this.init();
     }
-    
+
+    open() {
+        if (!this.mobile.matches || !this.nav || !this.toggle || this.isOpen) return;
+        this.isOpen = true;
+        this.scrollY = window.scrollY;
+        document.body.style.setProperty('--menu-scroll-offset', `-${this.scrollY}px`);
+        document.documentElement.classList.add('mobile-menu-open');
+        document.body.classList.add('mobile-menu-open');
+        this.nav.inert = false;
+        this.nav.scrollTop = 0;
+        this.nav.classList.add('active');
+        this.toggle.setAttribute('aria-expanded', 'true');
+        this.toggle.setAttribute('aria-label', window.sitePreferences.text('关闭导航菜单', 'Close navigation'));
+        if (this.backdrop) this.backdrop.hidden = false;
+        // Keep the header interactive, but remove covered page content from focus.
+        this.inertElements = [...document.querySelectorAll('.site-main, .site-footer')]
+            .map(element => [element, element.inert]);
+        this.inertElements.forEach(([element]) => { element.inert = true; });
+        this.nav.querySelector('a')?.focus({ preventScroll: true });
+    }
+
+    close(restoreFocus = true) {
+        if (!this.isOpen) return;
+        this.isOpen = false;
+        this.nav?.classList.remove('active');
+        if (this.nav) this.nav.inert = this.mobile.matches;
+        this.toggle?.setAttribute('aria-expanded', 'false');
+        this.toggle?.setAttribute('aria-label', window.sitePreferences.text('打开导航菜单', 'Open navigation'));
+        if (this.backdrop) this.backdrop.hidden = true;
+        this.inertElements.forEach(([element, wasInert]) => { element.inert = wasInert; });
+        this.inertElements = [];
+        document.documentElement.classList.remove('mobile-menu-open');
+        document.body.classList.remove('mobile-menu-open');
+        document.body.style.removeProperty('--menu-scroll-offset');
+        window.scrollTo({ top: this.scrollY, behavior: 'instant' });
+        if (restoreFocus) this.toggle?.focus({ preventScroll: true });
+    }
+
     init() {
+        if (this.nav) this.nav.inert = this.mobile.matches;
         this.toggle?.addEventListener('click', () => {
-            this.nav?.classList.toggle('active');
+            if (this.isOpen) this.close();
+            else this.open();
         });
-        
-        // 点击导航链接后关闭菜单
+        this.nav?.querySelector('.menu-close')?.addEventListener('click', () => this.close());
+        this.backdrop?.addEventListener('click', () => this.close());
         this.nav?.querySelectorAll('a').forEach(link => {
-            link.addEventListener('click', () => {
-                this.nav?.classList.remove('active');
-            });
+            // Search has already focused its input; do not steal focus back.
+            link.addEventListener('click', () => this.close(false));
         });
+        document.addEventListener('keydown', event => {
+            if (!this.isOpen) return;
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                this.close();
+            } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+                this.close(false);
+            } else if (event.key === 'Tab') {
+                const controls = [...this.header.querySelectorAll('a[href], button:not([disabled])')]
+                    .filter(element => element.getClientRects().length && getComputedStyle(element).visibility !== 'hidden');
+                const first = controls[0];
+                const last = controls[controls.length - 1];
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last?.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first?.focus();
+                }
+            }
+        });
+        this.mobile.addEventListener('change', () => {
+            if (!this.mobile.matches) this.close(false);
+            if (this.nav) this.nav.inert = this.mobile.matches && !this.isOpen;
+        });
+        window.addEventListener('pagehide', () => this.close(false));
+        let touchStart = null;
+        this.nav?.addEventListener('touchstart', event => {
+            touchStart = event.touches.length === 1 ? event.touches[0] : null;
+        }, { passive: true });
+        this.nav?.addEventListener('touchend', event => {
+            if (!touchStart || !event.changedTouches.length) return;
+            const deltaX = event.changedTouches[0].clientX - touchStart.clientX;
+            const deltaY = event.changedTouches[0].clientY - touchStart.clientY;
+            if (deltaX < -60 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) this.close();
+            touchStart = null;
+        }, { passive: true });
+        this.nav?.addEventListener('touchcancel', () => { touchStart = null; }, { passive: true });
     }
 }
 
@@ -396,7 +478,7 @@ class CodeCopy {
             const button = document.createElement('button');
             button.className = 'copy-button';
             button.type = 'button';
-            button.textContent = '复制';
+            button.textContent = window.sitePreferences.text('复制', 'Copy');
             pre.classList.add('code-block');
             pre.appendChild(button);
 
@@ -404,10 +486,10 @@ class CodeCopy {
                 const code = pre.querySelector('code')?.textContent || pre.textContent;
                 try {
                     await navigator.clipboard.writeText(code);
-                    button.textContent = '已复制!';
+                    button.textContent = window.sitePreferences.text('已复制!', 'Copied!');
                     button.classList.add('copied');
                     setTimeout(() => {
-                        button.textContent = '复制';
+                        button.textContent = window.sitePreferences.text('复制', 'Copy');
                         button.classList.remove('copied');
                     }, 2000);
                 } catch (e) {
@@ -443,45 +525,24 @@ class SmoothScroll {
     }
 }
 
-// 主题切换
-class ThemeToggle {
-    constructor() {
-        this.btn = document.getElementById('themeToggle');
-        this.init();
-    }
-
-    getSystemTheme() {
-        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-
-    getEffectiveTheme() {
-        return localStorage.getItem('theme') || this.getSystemTheme();
-    }
-
-    apply(theme) {
-        document.documentElement.setAttribute('data-theme', theme);
-        localStorage.setItem('theme', theme);
-    }
-
-    init() {
-        const saved = localStorage.getItem('theme');
-        if (saved) {
-            document.documentElement.setAttribute('data-theme', saved);
-        }
-
-        this.btn?.addEventListener('click', () => {
-            const next = this.getEffectiveTheme() === 'dark' ? 'light' : 'dark';
-            this.apply(next);
-        });
-    }
-}
-
 // 初始化
 document.addEventListener('DOMContentLoaded', () => {
+    const comments = document.querySelector('.giscus-container');
+    if (comments) {
+        const script = document.createElement('script');
+        Object.assign(script.dataset, comments.dataset, {
+            lang: document.documentElement.lang,
+            theme: document.documentElement.dataset.theme
+        });
+        script.src = 'https://giscus.app/client.js';
+        script.crossOrigin = 'anonymous';
+        script.async = true;
+        comments.appendChild(script);
+    }
     new Search();
     new MobileMenu();
     new CodeCopy();
     new SmoothScroll();
     new LazyLoadImages();
-    new ThemeToggle();
+
 });

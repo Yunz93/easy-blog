@@ -11,7 +11,7 @@
         <div class="categories-grid">
             {% for category, posts in categories.items() %}
             <a href="/category/{{ category | slugify }}/" class="category-card">
-                <h2 class="category-name">{{ category }}</h2>
+                <h2 translate="no" class="category-name">{{ category }}</h2>
                 <span class="category-count">{{ posts | length }} 篇文章</span>
             </a>
             {% endfor %}
